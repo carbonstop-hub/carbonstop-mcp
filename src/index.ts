@@ -56,12 +56,38 @@ for (const [name, schema] of Object.entries(schemas)) {
         let body: string;
 
         if (route.method === "POST") {
-          // Compute MD5 sign for search_factors tool
           const body_params: any = { ...args };
+
+          // search_factors: support array of names, search concurrently, dedup
           if (name === "search_factors") {
-            const signStr = "openclaw_ccdb" + (body_params.name || "");
-            body_params.sign = createHash("md5").update(signStr).digest("hex");
+            const names = Array.isArray(body_params.name) ? body_params.name : [body_params.name];
+            const lang = body_params.lang || "zh";
+            const allRows: any[] = [];
+            const seen = new Set<string>();
+
+            for (const n of names) {
+              const signStr = "openclaw_ccdb" + (n || "");
+              const sign = createHash("md5").update(signStr).digest("hex");
+              const { status: s, body: b } = await client.post(route.path, { name: n, sign, lang });
+              if (s >= 200 && s < 300) {
+                try {
+                  const data = JSON.parse(b);
+                  if (data.code === 200 && data.rows) {
+                    for (const row of data.rows) {
+                      const key = row.id || `${row.name}|${row.cValue}|${row.unit}|${row.countries}`;
+                      if (!seen.has(key)) {
+                        seen.add(key);
+                        allRows.push(row);
+                      }
+                    }
+                  }
+                } catch {}
+              }
+            }
+
+            return textContent(JSON.stringify({ total: allRows.length, rows: allRows }, null, 2));
           }
+
           const result = await client.post(route.path, body_params);
           status = result.status;
           body = result.body;

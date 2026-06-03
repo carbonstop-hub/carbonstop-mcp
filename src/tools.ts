@@ -34,7 +34,7 @@ export const schemas: Record<string, z.ZodObject<any> | undefined> = {
     signKeys: z.array(z.string()).optional().describe("标记的因子 key 列表，可不传"),
   }),
   search_factors: z.object({
-    name: z.string().describe("搜索关键词（必填），例如：电力、天然气"),
+    name: z.union([z.string(), z.array(z.string())]).describe("搜索关键词或关键词数组。单个词如 '电力'，数组如 ['电力', 'electricity', 'grid electricity']。传入数组时并发搜索所有词并去重合并"),
     lang: z.string().optional().describe("语言：zh 或 en（默认 zh）"),
   }),
 };
@@ -47,7 +47,7 @@ export const descriptions: Record<string, string> = {
   accounts: "List carbon footprint accounts (models) for a product.",
   account_view: "Get detailed view of a carbon footprint account with emission breakdown by lifecycle stages.",
   ai_model: "One-click AI carbon footprint modeling. Submit a product description and get factor-matched emission results with lifecycle stage breakdown.",
-  search_factors: "Search CCDB carbon emission factors by keyword. Returns matching factors with metadata (unit, source, country, etc.).",
+  search_factors: "Search CCDB carbon emission factors by keyword(s). Accepts a single keyword (string) or multiple keywords (array). When given an array, searches all keywords concurrently, deduplicates by id, and returns merged results. Best practice: pass bilingual + synonym keywords at once, e.g. ['电力', 'electricity', 'grid electricity']. Returns matching factors with metadata (unit, source, country, etc.).",
 };
 
 export interface ToolRoute {

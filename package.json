@@ -1,6 +1,6 @@
 {
   "name": "@carbonstopper/mcp",
-  "version": "2.2.4",
+  "version": "2.3.0",
   "description": "MCP server for Carbonstop — carbon footprint modeling via Carbonstop Gateway API",
   "type": "module",
   "main": "dist/index.js",
